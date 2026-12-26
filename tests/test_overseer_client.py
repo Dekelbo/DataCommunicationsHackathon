@@ -1,9 +1,9 @@
-"""Tests for overseer_client.py against the mock Overseer."""
+"""Tests for depot/overseer_client.py against the mock Overseer."""
 import socket
 import threading
 import unittest
 
-import overseer_client
+from depot import overseer_client
 from mock_overseer import create_mock
 
 

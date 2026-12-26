@@ -1,9 +1,9 @@
-"""Tests for protocol.py. Run from the project folder:
+"""Tests for common/protocol.py. Run from the project folder:
 python -m unittest discover -s tests -v
 """
 import unittest
 
-import protocol
+from common import protocol
 
 
 class FakeSocket:

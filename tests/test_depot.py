@@ -1,19 +1,19 @@
-"""Tests for depot.py: real TCP connections on this computer and a mock Overseer."""
+"""Tests for depot/server.py: real TCP connections on this computer and a mock Overseer."""
 import socket
 import threading
 import time
 import unittest
 from unittest import mock
 
-import depot
-import protocol
+from common import protocol
+from depot import server
 from mock_overseer import create_mock
 
 
 class DepotTests(unittest.TestCase):
     def setUp(self):
         # Keep the Depot's messages out of the test output
-        patcher = mock.patch.object(depot, "show")
+        patcher = mock.patch.object(server, "show")
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -25,7 +25,7 @@ class DepotTests(unittest.TestCase):
         self.addCleanup(self.overseer.shutdown)
         url = f"http://127.0.0.1:{self.overseer.server_address[1]}/adjudicate"
 
-        self.depot = depot.Depot(name="Test", overseer_url=url, rival_wait=rival_wait)
+        self.depot = server.Depot(name="Test", overseer_url=url, rival_wait=rival_wait)
         self.depot.start_accepting()
         self.addCleanup(self.depot.stop)
 
@@ -61,9 +61,9 @@ class DepotTests(unittest.TestCase):
         ada = self.connect("Ada", "x" * 500)
 
         result, rival, _ = protocol.read_verdict(ada)
-        self.assertEqual((result, rival), (protocol.RESULT_GRANTED, depot.FAKE_RIVAL_NAME))
+        self.assertEqual((result, rival), (protocol.RESULT_GRANTED, server.FAKE_RIVAL_NAME))
         sent = self.overseer.requests[0]["petitions"][1]
-        self.assertEqual(sent["text"], depot.load_worst_petition())
+        self.assertEqual(sent["text"], server.load_worst_petition())
 
     def test_overseer_failure_sends_0xf_to_both(self):
         self.start_depot(behaviors=["bad_request"])
@@ -108,7 +108,7 @@ class DepotTests(unittest.TestCase):
         self.assertEqual(bad.recv(1), b"")
 
         ada = self.connect("Ada", "one")
-        self.assertEqual(protocol.read_verdict(ada)[1], depot.FAKE_RIVAL_NAME)
+        self.assertEqual(protocol.read_verdict(ada)[1], server.FAKE_RIVAL_NAME)
 
     def test_offer_is_sent(self):
         self.start_depot()

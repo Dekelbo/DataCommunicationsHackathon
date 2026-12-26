@@ -3,7 +3,7 @@
 It broadcasts offers over UDP, accepts petitions over TCP, pairs them, asks
 the Overseer who wins and sends each Terminal its verdict.
 
-Run it with:  python3 depot.py
+Run it from the project folder with:  python3 -m depot.server
 """
 import argparse
 import os
@@ -11,9 +11,9 @@ import select
 import socket
 import threading
 
-import overseer_client
-import protocol
-from depot_ui import show
+from common import protocol
+from depot import overseer_client
+from depot.ui import show
 
 DEPOT_NAME = "Packet Pantry"
 BROADCAST_ADDRESS = "255.255.255.255"
@@ -23,8 +23,9 @@ CLIENT_TIMEOUT_SECONDS = 30   # longest wait for a Terminal to send or receive
 
 # The fake rival, used when no real rival arrives
 FAKE_RIVAL_NAME = "Lazy Larry"
-WORST_PETITION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                   "worst-petition.txt")
+# The petition file is in the project folder, one level above this file
+PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORST_PETITION_FILE = os.path.join(PROJECT_FOLDER, "worst-petition.txt")
 BACKUP_WORST_PETITION = "Give me food."
 
 

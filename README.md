@@ -1,63 +1,74 @@
 # The Last Hackathon on Earth
 
-Intro to Computer Networks, 2026. A client-server program in Python 3 (standard library only).
+Our project for Intro to Computer Networks, 2026.
 
-A **Terminal** (client) sends a citizen's petition to a **Depot** (server). The Depot pairs two petitions, asks the **Overseer** (a REST service run by the course staff) who wins, and sends the result to both Terminals.
+Citizens ask for food, and only one of each two gets it. A **Terminal** (client) sends a citizen's petition to a **Depot** (server). The Depot pairs two petitions, asks the **Overseer** (the course staff's server) who wins, and sends the answer back to both Terminals.
 
-**Status:** the Depot is done. The Terminal is not written yet.
+So far we have the Depot. The Terminal isn't written yet.
 
-## Files
+You only need Python 3. We don't use any extra packages.
 
-| File | Contents |
+## Folders
+
+| Folder or file | What's in it |
 |---|---|
-| `protocol.py` | protocol constants, building and reading packets, exact TCP reading |
-| `depot.py` | the server: offers, pairing, verdicts |
-| `depot_ui.py` | the Depot's screen output |
-| `overseer_client.py` | asks the Overseer for a verdict, with timeouts and retries |
-| `worst-petition.txt` | the petition of the Depot's fake rival |
-| `tests/test_depot.py` | tests for the Depot |
-| `tests/test_protocol.py` | unit tests for `protocol.py` |
-| `tests/test_overseer_client.py` | tests for the Overseer client |
-| `tests/mock_overseer.py` | a fake Overseer for testing outside the lab |
+| `common/` | `protocol.py`: the packet formats, and reading a full packet from TCP |
+| `depot/` | `server.py`: the Depot itself |
+| | `overseer_client.py`: asking the Overseer, including retries |
+| | `ui.py`: what the Depot prints |
+| `tests/` | the tests, and `mock_overseer.py`, a fake Overseer for working at home |
+| `worst-petition.txt` | the petition of our fake rival |
 
-## Running the Depot
+## How to run
 
-```
-python3 depot.py
-```
+Run all commands from the project folder. On Windows, type `python` instead of `python3`.
 
-Options: `--name` sets the name in the offers, `--overseer` sets another Overseer URL (for testing). Stop with Ctrl+C.
-
-Outside the lab, run the mock Overseer (see below) and then:
+### In the lab
 
 ```
-python3 depot.py --overseer http://127.0.0.1:8000/adjudicate
+python3 -m depot.server
 ```
 
-## Running the tests
+The Depot prints its IP address and starts sending offers. Press Ctrl+C to stop it.
 
-From the project folder:
+You can give it another name with `--name "My Depot"`.
 
-```
-python3 -m unittest discover -s tests -v
-```
+### At home
 
-On Windows use `python` instead of `python3`.
-
-To run the mock Overseer by itself (on `127.0.0.1:8000`):
+The real Overseer only works in the lab, so start the fake one in one terminal:
 
 ```
 python3 tests/mock_overseer.py
 ```
 
-## Protocol in brief
+and the Depot in another:
 
-All numbers are big-endian and all text is UTF-8. Every packet starts with the magic cookie `0xabcddcba`. Names take 32 bytes, padded with zeros.
+```
+python3 -m depot.server --overseer http://127.0.0.1:8000/adjudicate
+```
 
-| Packet | Transport | Fields (bytes) |
+### Tests
+
+```
+python3 -m unittest discover -s tests -v
+```
+
+## How it works
+
+1. Once a second, the Depot broadcasts an offer over UDP (port 13137) with its name and TCP port.
+2. A Terminal connects to that port over TCP and sends a petition.
+3. The Depot waits for a second petition. If none arrives within 30 seconds, it uses a fake rival.
+4. The Depot sends both petitions to the Overseer (HTTP). If it fails, the Depot tries again a few times.
+5. Each Terminal gets a verdict, and the connection is closed.
+
+## Packets
+
+Every packet starts with `0xabcddcba`. Numbers are big-endian and text is UTF-8. Names are always 32 bytes, filled with zeros at the end.
+
+| Packet | Sent over | Fields (size in bytes) |
 |---|---|---|
-| Offer, Depot to Terminal | UDP broadcast, port 13137 | cookie 4, type `0x2` 1, TCP port 2, depot name 32 |
-| Petition, Terminal to Depot | TCP | cookie 4, type `0x3` 1, citizen name 32, length 2, text (1 to 1024) |
-| Verdict, Depot to Terminal | TCP | cookie 4, type `0x4` 1, result 1, rival name 32, length 2, rationale |
+| Offer (Depot to Terminal) | UDP | magic 4, type `0x2` 1, TCP port 2, Depot name 32 |
+| Petition (Terminal to Depot) | TCP | magic 4, type `0x3` 1, citizen name 32, text length 2, text (1 to 1024) |
+| Verdict (Depot to Terminal) | TCP | magic 4, type `0x4` 1, result 1, rival name 32, rationale length 2, rationale |
 
-Result: `0x1` granted, `0x0` denied, `0xF` Overseer unavailable.
+The result is `0x1` (you won), `0x0` (you lost) or `0xF` (the Overseer didn't answer).
