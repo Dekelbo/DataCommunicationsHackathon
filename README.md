@@ -4,17 +4,35 @@ Intro to Computer Networks, 2026. A client-server program in Python 3 (standard 
 
 A **Terminal** (client) sends a citizen's petition to a **Depot** (server). The Depot pairs two petitions, asks the **Overseer** (a REST service run by the course staff) who wins, and sends the result to both Terminals.
 
-**Status:** the packet formats and the Overseer client are done. The Depot and the Terminal are not written yet.
+**Status:** the Depot is done. The Terminal is not written yet.
 
 ## Files
 
 | File | Contents |
 |---|---|
 | `protocol.py` | protocol constants, building and reading packets, exact TCP reading |
+| `depot.py` | the server: offers, pairing, verdicts |
+| `depot_ui.py` | the Depot's screen output |
 | `overseer_client.py` | asks the Overseer for a verdict, with timeouts and retries |
+| `worst-petition.txt` | the petition of the Depot's fake rival |
+| `tests/test_depot.py` | tests for the Depot |
 | `tests/test_protocol.py` | unit tests for `protocol.py` |
 | `tests/test_overseer_client.py` | tests for the Overseer client |
 | `tests/mock_overseer.py` | a fake Overseer for testing outside the lab |
+
+## Running the Depot
+
+```
+python3 depot.py
+```
+
+Options: `--name` sets the name in the offers, `--overseer` sets another Overseer URL (for testing). Stop with Ctrl+C.
+
+Outside the lab, run the mock Overseer (see below) and then:
+
+```
+python3 depot.py --overseer http://127.0.0.1:8000/adjudicate
+```
 
 ## Running the tests
 
