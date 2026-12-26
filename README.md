@@ -4,7 +4,7 @@ Our project for Intro to Computer Networks, 2026.
 
 Citizens ask for food, and only one of each two gets it. A **Terminal** (client) sends a citizen's petition to a **Depot** (server). The Depot pairs two petitions, asks the **Overseer** (the course staff's server) who wins, and sends the answer back to both Terminals.
 
-So far we have the Depot. The Terminal isn't written yet.
+Both the Depot and the Terminal work. We still have to test them in the lab.
 
 You only need Python 3. We don't use any extra packages.
 
@@ -13,6 +13,10 @@ You only need Python 3. We don't use any extra packages.
 | Folder or file | What's in it |
 |---|---|
 | `common/` | `protocol.py`: the packet formats, and reading a full packet from TCP |
+| | `screen.py`: printing text safely |
+| `terminal/` | `main.py`: the Terminal itself |
+| | `network.py`: finding a Depot and sending the petition |
+| | `ui.py`: questions, results and score |
 | `depot/` | `server.py`: the Depot itself |
 | | `overseer_client.py`: asking the Overseer, including retries |
 | | `ui.py`: what the Depot prints |
@@ -33,6 +37,14 @@ The Depot prints its IP address and starts sending offers. Press Ctrl+C to stop 
 
 You can give it another name with `--name "My Depot"`.
 
+Then, in another terminal, start a Terminal:
+
+```
+python3 -m terminal.main
+```
+
+Type your name and your petition. The Terminal finds a Depot, waits for the answer and asks again. To play against each other, run two Terminals.
+
 ### At home
 
 The real Overseer only works in the lab, so start the fake one in one terminal:
@@ -41,10 +53,16 @@ The real Overseer only works in the lab, so start the fake one in one terminal:
 python3 tests/mock_overseer.py
 ```
 
-and the Depot in another:
+the Depot in another:
 
 ```
 python3 -m depot.server --overseer http://127.0.0.1:8000/adjudicate
+```
+
+and one or two Terminals:
+
+```
+python3 -m terminal.main
 ```
 
 ### Tests
