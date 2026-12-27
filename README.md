@@ -4,7 +4,7 @@ Our project for Intro to Computer Networks, 2026.
 
 Citizens ask for food, and only one of each two gets it. A **Terminal** (client) sends a citizen's petition to a **Depot** (server). The Depot pairs two petitions, asks the **Overseer** (the course staff's server) who wins, and sends the answer back to both Terminals.
 
-Both the Depot and the Terminal work. We still have to test them in the lab.
+Both the Depot and the Terminal work. In the lab the Terminal has worked with other teams' Depots. We still have to test it there with our own Depot.
 
 You only need Python 3. We don't use any extra packages.
 
@@ -44,6 +44,15 @@ python3 -m terminal.main
 ```
 
 Type your name and your petition. The Terminal finds a Depot, waits for the answer and asks again. To play against each other, run two Terminals.
+
+The Terminal takes the first offer it hears, and in the lab that can be another team's Depot. To use only one Depot, give its exact name:
+
+```
+python3 -m depot.server --name "My Depot"
+python3 -m terminal.main --depot "My Depot"
+```
+
+Run the two commands in different terminals. Use this to test our own Depot or for the demo. If no Depot has that name, the Terminal keeps waiting (Ctrl+C stops it).
 
 ### At home
 

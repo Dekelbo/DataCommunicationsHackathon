@@ -11,7 +11,8 @@ from terminal import main, network, ui
 
 
 class OfferTests(unittest.TestCase):
-    def test_bad_datagrams_are_ignored(self):
+    def receive_offer(self, datagrams, wanted_depot=None):
+        """Keep sending the datagrams and return what wait_for_offer accepts."""
         # Find a free UDP port for the test
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.bind(("", 0))
@@ -21,16 +22,31 @@ class OfferTests(unittest.TestCase):
         def send():
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
                 while not stop.wait(0.05):
-                    sender.sendto(b"noise", ("127.0.0.1", port))
-                    sender.sendto(protocol.pack_offer(5000, "Static"), ("127.0.0.1", port))
+                    for datagram in datagrams:
+                        sender.sendto(datagram, ("127.0.0.1", port))
 
         thread = threading.Thread(target=send, daemon=True)
         thread.start()
         try:
-            self.assertEqual(network.wait_for_offer(port), ("127.0.0.1", 5000, "Static"))
+            return network.wait_for_offer(port, wanted_depot)
         finally:
             stop.set()
             thread.join()
+
+    def test_bad_datagrams_are_ignored(self):
+        offer = self.receive_offer([b"noise", protocol.pack_offer(5000, "Static")])
+        self.assertEqual(offer, ("127.0.0.1", 5000, "Static"))
+
+    def test_only_the_wanted_depot_is_used(self):
+        offers = [protocol.pack_offer(5000, "Other team"),
+                  protocol.pack_offer(6000, "Our Depot")]
+        self.assertEqual(self.receive_offer(offers, "Our Depot"),
+                         ("127.0.0.1", 6000, "Our Depot"))
+
+    def test_wanted_name_longer_than_32_bytes(self):
+        name = "D" * 40
+        offers = [protocol.pack_offer(5000, "Other team"), protocol.pack_offer(6000, name)]
+        self.assertEqual(self.receive_offer(offers, name), ("127.0.0.1", 6000, "D" * 32))
 
 
 class VerdictTests(unittest.TestCase):

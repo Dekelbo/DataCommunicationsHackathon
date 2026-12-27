@@ -24,8 +24,15 @@ def open_offer_socket(port):
     return sock
 
 
-def wait_for_offer(port=protocol.OFFER_PORT):
-    """Block until a valid offer arrives. Returns (depot_ip, tcp_port, depot_name)."""
+def wait_for_offer(port=protocol.OFFER_PORT, wanted_depot=None):
+    """Block until a valid offer arrives. Returns (depot_ip, tcp_port, depot_name).
+
+    With wanted_depot, offers from Depots with any other name are ignored.
+    """
+    if wanted_depot is not None:
+        # An offer holds only 32 bytes of the name, so cut ours the same way
+        wanted_depot = protocol.encode_text(wanted_depot, protocol.NAME_SIZE).decode("utf-8")
+
     # A new socket each time, so we never read old offers that piled up
     with open_offer_socket(port) as sock:
         # Waking up once a second lets Ctrl+C work, and uses almost no CPU
@@ -36,6 +43,8 @@ def wait_for_offer(port=protocol.OFFER_PORT):
                 tcp_port, depot_name = protocol.unpack_offer(data)
             except (socket.timeout, protocol.ProtocolError):
                 continue    # nothing yet, or not a real offer
+            if wanted_depot is not None and depot_name != wanted_depot:
+                continue    # a real offer, but not the Depot we asked for
             # The Depot's IP is the sender of the datagram
             return address[0], tcp_port, depot_name
 

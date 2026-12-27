@@ -1,8 +1,10 @@
 """The Terminal (client).
 
 Run it from the project folder with:  python3 -m terminal.main
+Add --depot "<name>" to use only the Depot with that name.
 It has three states: startup, looking for a Depot and waiting for a verdict.
 """
+import argparse
 import socket
 import time
 
@@ -14,13 +16,16 @@ MAX_SEND_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 2
 
 
-def send_petition(citizen_name, text):
+def send_petition(citizen_name, text, wanted_depot=None):
     """Find a Depot and get a verdict. Returns None if every attempt failed."""
     for attempt in range(1, MAX_SEND_ATTEMPTS + 1):
         try:
             # State: looking for a Depot
             show("Terminal started, listening for offers...")
-            depot_ip, tcp_port, depot_name = network.wait_for_offer()
+            if wanted_depot is not None:
+                show(f"Waiting only for Depot {wanted_depot}")
+            depot_ip, tcp_port, depot_name = network.wait_for_offer(
+                wanted_depot=wanted_depot)
             show(f"Received offer from Depot {depot_name} at {depot_ip}")
 
             # State: waiting for a verdict
@@ -40,6 +45,10 @@ def send_petition(citizen_name, text):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Ration Depot terminal")
+    parser.add_argument("--depot", help="use only the Depot with this name")
+    args = parser.parse_args()
+
     statistics = ui.Statistics()
     try:
         while True:
@@ -47,7 +56,7 @@ def main():
             citizen_name = ui.ask_name()
             text = ui.ask_petition()
 
-            verdict = send_petition(citizen_name, text)
+            verdict = send_petition(citizen_name, text, args.depot)
             if verdict is not None:
                 statistics.add(verdict[0])
                 ui.show_verdict(*verdict)
