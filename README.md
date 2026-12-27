@@ -45,6 +45,14 @@ python3 -m terminal.main
 
 Type your name and your petition. The Terminal finds a Depot, waits for the answer and asks again. To play against each other, run two Terminals.
 
+After each verdict the Terminal shows the score since it started, for example:
+
+```
+Rations won: 2 of 3 (1 without a verdict)
+```
+
+That means 2 wins and 1 loss. A round where the Overseer didn't answer (`0xF`) is not a win or a loss, so it is counted separately. The part in brackets appears only if there was such a round.
+
 The Terminal takes the first offer it hears, and in the lab that can be another team's Depot. To use only one Depot, give its exact name:
 
 ```
