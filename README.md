@@ -21,6 +21,7 @@ You only need Python 3. We don't use any extra packages.
 | | `overseer_client.py`: asking the Overseer, including retries |
 | | `ui.py`: what the Depot prints |
 | `tests/` | the tests, and `mock_overseer.py`, a fake Overseer for working at home |
+| `best-petition.txt` | our best petition |
 | `worst-petition.txt` | the petition of our fake rival |
 
 ## How to run

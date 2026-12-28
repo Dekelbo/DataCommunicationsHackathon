@@ -58,7 +58,8 @@ class DepotTests(unittest.TestCase):
 
     def test_fake_rival_when_alone(self):
         self.start_depot(rival_wait=0.3)
-        ada = self.connect("Ada", "x" * 500)
+        # The mock lets the longer text win, so use the longest one allowed
+        ada = self.connect("Ada", "x" * protocol.MAX_PETITION_BYTES)
 
         result, rival, _ = protocol.read_verdict(ada)
         self.assertEqual((result, rival), (protocol.RESULT_GRANTED, server.FAKE_RIVAL_NAME))
