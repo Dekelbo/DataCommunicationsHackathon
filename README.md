@@ -36,7 +36,7 @@ python3 -m depot.server
 
 The Depot prints its IP address and starts sending offers. Press Ctrl+C to stop it.
 
-You can give it another name with `--name "My Depot"`.
+Our Depot is called **DeliciousRouter**. You can give it another name with `--name "My Depot"`.
 
 Then, in another terminal, start a Terminal:
 

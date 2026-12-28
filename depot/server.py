@@ -15,7 +15,7 @@ from common import protocol
 from depot import overseer_client
 from depot.ui import show
 
-DEPOT_NAME = "Packet Pantry"
+DEPOT_NAME = "DeliciousRouter"
 BROADCAST_ADDRESS = "255.255.255.255"
 OFFER_INTERVAL_SECONDS = 1
 RIVAL_WAIT_SECONDS = 30       # the assignment asks for at least 30
