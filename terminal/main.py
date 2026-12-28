@@ -6,6 +6,7 @@ It has three states: startup, looking for a Depot and waiting for a verdict.
 """
 import argparse
 import socket
+import sys
 import time
 
 from common import protocol
@@ -45,9 +46,13 @@ def send_petition(citizen_name, text, wanted_depot=None):
 
 
 def main():
+    """Ask, send and show the verdict, again and again until Ctrl+C."""
     parser = argparse.ArgumentParser(description="Ration Depot terminal")
     parser.add_argument("--depot", help="use only the Depot with this name")
     args = parser.parse_args()
+
+    # A broken byte from the keyboard becomes a replacement character, not a crash
+    sys.stdin.reconfigure(errors="replace")
 
     statistics = ui.Statistics()
     try:

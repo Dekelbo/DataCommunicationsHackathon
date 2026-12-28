@@ -12,14 +12,14 @@ import socket
 import threading
 
 from common import protocol
-from depot import overseer_client
-from depot.ui import show
+from depot import overseer_client, ui
 
 DEPOT_NAME = "DeliciousRouter"
 BROADCAST_ADDRESS = "255.255.255.255"
 OFFER_INTERVAL_SECONDS = 1
 RIVAL_WAIT_SECONDS = 30       # the assignment asks for at least 30
 CLIENT_TIMEOUT_SECONDS = 30   # longest wait for a Terminal to send or receive
+ACCEPT_ERROR_WAIT_SECONDS = 1 # pause after a failed accept
 
 # The fake rival, used when no real rival arrives
 FAKE_RIVAL_NAME = "Lazy Larry"
@@ -35,7 +35,7 @@ def load_worst_petition(path=WORST_PETITION_FILE):
         with open(path, encoding=protocol.TEXT_ENCODING) as file:
             text = file.read().strip()
     except (OSError, UnicodeError) as error:
-        show(f"Cannot read the worst petition ({error}), using a short one")
+        ui.petition_file_error(error)
         text = ""
     data = protocol.encode_text(text, protocol.MAX_PETITION_BYTES)
     return data.decode(protocol.TEXT_ENCODING) or BACKUP_WORST_PETITION
@@ -66,6 +66,7 @@ class Petition:
     """One petition, and later the verdict that its Terminal should get."""
 
     def __init__(self, name, text, connection=None):
+        """Keep what we know about one petition."""
         self.name = name
         self.text = text
         self.connection = connection    # None for the fake rival
@@ -74,8 +75,11 @@ class Petition:
 
 
 class Depot:
+    """Sends offers, accepts Terminals and pairs their petitions."""
+
     def __init__(self, name=DEPOT_NAME, overseer_url=overseer_client.OVERSEER_URL,
                  rival_wait=RIVAL_WAIT_SECONDS):
+        """Get ready: load the fake rival and open the TCP listening socket."""
         self.name = name
         self.overseer_url = overseer_url
         self.rival_wait = rival_wait
@@ -98,13 +102,15 @@ class Depot:
         threading.Thread(target=self.accept_loop, daemon=True).start()
 
     def accept_loop(self):
+        """Give every new Terminal its own thread, until stop() is called."""
         while not self.stopping.is_set():
             try:
                 connection, address = self.listener.accept()    # blocks
             except OSError as error:
                 if not self.stopping.is_set():
-                    show(f"Accept failed: {error}")
-                    self.stopping.wait(1)    # do not spin if the error repeats
+                    ui.accept_failed(error)
+                    # Do not spin if the error repeats
+                    self.stopping.wait(ACCEPT_ERROR_WAIT_SECONDS)
                 continue
             threading.Thread(target=self.handle_terminal,
                              args=(connection, address), daemon=True).start()
@@ -123,10 +129,11 @@ class Depot:
                     # Report a new problem once, not every second
                     if str(error) != last_error:
                         last_error = str(error)
-                        show(f"Cannot send offers: {error}")
+                        ui.offer_failed(error)
                 self.stopping.wait(OFFER_INTERVAL_SECONDS)
 
     def stop(self):
+        """Stop sending offers and accepting Terminals."""
         self.stopping.set()
         self.listener.close()
 
@@ -136,18 +143,18 @@ class Depot:
             try:
                 connection.settimeout(CLIENT_TIMEOUT_SECONDS)
                 name, text = protocol.read_petition(connection)
-                show(f"Petition from {name} at {address[0]}")
+                ui.petition_received(name, address[0])
 
                 petition = Petition(name, text, connection)
                 self.find_rival(petition)
                 if petition.verdict is None:
-                    show(f"{name} left before getting a rival")
+                    ui.terminal_left(name)
                     return
                 connection.sendall(protocol.pack_verdict(*petition.verdict))
-                show(f"Verdict sent to {name}")
+                ui.verdict_sent(name)
             except (OSError, protocol.ProtocolError) as error:
                 # A bad packet or a lost connection ends only this Terminal
-                show(f"Terminal at {address[0]}: {error}")
+                ui.terminal_error(address[0], error)
 
     def find_rival(self, petition):
         """Return only when the petition has its verdict (or its Terminal left)."""
@@ -170,7 +177,7 @@ class Depot:
             if not alone:
                 petition.done.wait()
             elif is_connected(petition.connection):
-                show(f"No rival for {petition.name}, {FAKE_RIVAL_NAME} steps in")
+                ui.fake_rival(petition.name, FAKE_RIVAL_NAME)
                 self.judge_pair(petition, Petition(FAKE_RIVAL_NAME, self.worst_petition))
 
     def judge_pair(self, first, second):
@@ -178,16 +185,16 @@ class Depot:
 
         The lock is not held here, so other Terminals go on during the slow call.
         """
-        show(f"Asking the Overseer: {first.name} against {second.name}")
+        ui.asking_overseer(first.name, second.name)
         winner = None
         rationale = "The Depot could not get a verdict."
         try:
             winner, rationale = overseer_client.judge(
                 first.name, first.text, second.name, second.text,
-                url=self.overseer_url, on_retry=show)
+                url=self.overseer_url, on_retry=ui.overseer_problem)
         except overseer_client.OverseerError as error:
             rationale = str(error)
-            show(rationale)
+            ui.overseer_problem(rationale)
         finally:
             # Always wake the other thread, even after an unexpected error
             for index, (petition, rival) in enumerate([(first, second), (second, first)]):
@@ -202,6 +209,7 @@ class Depot:
 
 
 def main():
+    """Read the options and run the Depot until Ctrl+C."""
     parser = argparse.ArgumentParser(description="Ration Depot server")
     parser.add_argument("--name", default=DEPOT_NAME, help="Depot name in the offers")
     parser.add_argument("--overseer", default=overseer_client.OVERSEER_URL,
@@ -210,12 +218,11 @@ def main():
 
     depot = Depot(name=args.name, overseer_url=args.overseer)
     depot.start_accepting()
-    show(f"Depot started, listening on IP address {find_my_ip()}")
-    show(f"Offering TCP port {depot.port}, press Ctrl+C to stop")
+    ui.started(find_my_ip(), depot.port)
     try:
         depot.broadcast_offers()    # the main thread sends the offers
     except KeyboardInterrupt:
-        show("Depot closed")
+        ui.closed()
     finally:
         depot.stop()
 

@@ -1,5 +1,8 @@
 """Tests for the terminal folder."""
+import os
 import socket
+import subprocess
+import sys
 import threading
 import unittest
 from unittest import mock
@@ -94,7 +97,7 @@ class VerdictTests(unittest.TestCase):
         threading.Thread(target=overseer.serve_forever, daemon=True).start()
         self.addCleanup(overseer.server_close)
         self.addCleanup(overseer.shutdown)
-        with mock.patch.object(server, "show"):
+        with mock.patch.object(server, "ui"):
             depot = server.Depot(overseer_url="http://127.0.0.1:"
                                  f"{overseer.server_address[1]}/adjudicate")
             depot.start_accepting()
@@ -127,6 +130,16 @@ class ScreenTests(unittest.TestCase):
         answers = ["", "x" * 1025, "food"]
         with mock.patch("builtins.input", side_effect=answers), mock.patch.object(ui, "show"):
             self.assertEqual(ui.ask_petition(), "food")
+
+    def test_broken_bytes_from_the_keyboard(self):
+        # Run the real Terminal: one broken name, then the input ends
+        folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        done = subprocess.run([sys.executable, "-m", "terminal.main"], cwd=folder,
+                              input=b"\xd7\n", capture_output=True, timeout=20,
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8:strict"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(b"Petition:", done.stdout)
+        self.assertIn(b"Terminal closed", done.stdout)
 
     def test_statistics(self):
         statistics = ui.Statistics()

@@ -31,6 +31,7 @@ def ask_petition():
 
 
 def show_verdict(result, rival_name, rationale):
+    """Print the result, the rival's name and the explanation."""
     show("")
     show(f"=== {RESULT_TITLES[result]} ===")
     show(f"Your rival: {clean(rival_name)}")
@@ -41,11 +42,13 @@ class Statistics:
     """Counts the verdicts since the Terminal started."""
 
     def __init__(self):
+        """Start all the counters at zero."""
         self.won = 0
         self.lost = 0
         self.no_verdict = 0
 
     def add(self, result):
+        """Count one verdict."""
         if result == protocol.RESULT_GRANTED:
             self.won += 1
         elif result == protocol.RESULT_DENIED:
@@ -54,6 +57,7 @@ class Statistics:
             self.no_verdict += 1
 
     def summary(self):
+        """Return the score line."""
         text = f"Rations won: {self.won} of {self.won + self.lost}"
         if self.no_verdict:
             text += f" ({self.no_verdict} without a verdict)"

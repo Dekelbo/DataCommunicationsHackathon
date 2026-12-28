@@ -7,6 +7,7 @@ CONNECT_TIMEOUT_SECONDS = 5
 # A Depot may wait 30 s or more for a rival and then up to 90 s for the Overseer
 VERDICT_TIMEOUT_SECONDS = 180
 DATAGRAM_BUFFER_SIZE = 65535    # large enough for any UDP datagram
+SOCKET_POLL_SECONDS = 1         # how often a waiting socket wakes up
 
 
 def open_offer_socket(port):
@@ -31,12 +32,13 @@ def wait_for_offer(port=protocol.OFFER_PORT, wanted_depot=None):
     """
     if wanted_depot is not None:
         # An offer holds only 32 bytes of the name, so cut ours the same way
-        wanted_depot = protocol.encode_text(wanted_depot, protocol.NAME_SIZE).decode("utf-8")
+        short_name = protocol.encode_text(wanted_depot, protocol.NAME_SIZE)
+        wanted_depot = short_name.decode(protocol.TEXT_ENCODING)
 
     # A new socket each time, so we never read old offers that piled up
     with open_offer_socket(port) as sock:
         # Waking up once a second lets Ctrl+C work, and uses almost no CPU
-        sock.settimeout(1)
+        sock.settimeout(SOCKET_POLL_SECONDS)
         while True:
             try:
                 data, address = sock.recvfrom(DATAGRAM_BUFFER_SIZE)

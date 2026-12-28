@@ -1,4 +1,8 @@
 """Printing text safely. Used by both the Depot and the Terminal."""
+import threading
+
+# The Depot has many threads, so only one of them may print at a time
+print_lock = threading.Lock()
 
 
 def clean(text, keep_newlines=False):
@@ -13,4 +17,5 @@ def clean(text, keep_newlines=False):
 
 def show(message, keep_newlines=False):
     """Print a message. flush=True makes it appear immediately."""
-    print(clean(message, keep_newlines), flush=True)
+    with print_lock:
+        print(clean(message, keep_newlines), flush=True)

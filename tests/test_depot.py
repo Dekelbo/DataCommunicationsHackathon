@@ -13,7 +13,7 @@ from mock_overseer import create_mock
 class DepotTests(unittest.TestCase):
     def setUp(self):
         # Keep the Depot's messages out of the test output
-        patcher = mock.patch.object(server, "show")
+        patcher = mock.patch.object(server, "ui")
         patcher.start()
         self.addCleanup(patcher.stop)
 

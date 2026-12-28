@@ -13,6 +13,8 @@ THINKING_SECONDS = 3
 
 
 class MockHandler(BaseHTTPRequestHandler):
+    """Answers one POST request in the way the test asked for."""
+
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
         request = json.loads(self.rfile.read(length))
