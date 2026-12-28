@@ -4,7 +4,7 @@ Our project for Intro to Computer Networks, 2026.
 
 Citizens ask for food, and only one of each two gets it. A **Terminal** (client) sends a citizen's petition to a **Depot** (server). The Depot pairs two petitions, asks the **Overseer** (the course staff's server) who wins, and sends the answer back to both Terminals.
 
-Both the Depot and the Terminal work. In the lab the Terminal has worked with other teams' Depots. We still have to test it there with our own Depot.
+Both the Depot and the Terminal work. We tested them in the lab, with our own Depot and with other teams' Depots.
 
 You only need Python 3. We don't use any extra packages.
 
